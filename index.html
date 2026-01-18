@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Loan Account</title>
+    <title>Private Loan Account</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -10,14 +11,22 @@
             padding: 20px;
         }
         .card {
-            background: #ffffff;
+            background: white;
             padding: 15px;
             border-radius: 10px;
             margin-bottom: 15px;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);
         }
-        h1, h2 {
-            color: #2c3e50;
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+        }
+        button {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 5px;
         }
         table {
             width: 100%;
@@ -26,37 +35,115 @@
         th, td {
             padding: 8px;
             border-bottom: 1px solid #ddd;
-            text-align: left;
+        }
+        #dashboard {
+            display: none;
         }
     </style>
 </head>
 
 <body>
 
-<h1>Loan Account Dashboard</h1>
-
-<div class="card">
-    <h2>Loan Summary</h2>
-    <p><b>Loan Amount:</b> $3,000</p>
-    <p><b>Interest Rate:</b> 10% per month</p>
-    <p><b>Remaining Balance:</b> $3,300</p>
+<!-- LOGIN -->
+<div class="card" id="login">
+    <h2>🔒 Login</h2>
+    <input type="password" id="password" placeholder="Enter password">
+    <button onclick="login()">Login</button>
 </div>
 
-<div class="card">
-    <h2>Payment History</h2>
-    <table>
-        <tr>
-            <th>Date</th>
-            <th>Amount</th>
-            <th>Payment Method</th>
-        </tr>
-        <tr>
-            <td>01 Jan 2026</td>
-            <td>$300</td>
-            <td>EcoCash</td>
-        </tr>
-    </table>⁸
+<!-- DASHBOARD -->
+<div id="dashboard">
+
+    <h1>Loan Account Dashboard</h1>
+
+    <div class="card">
+        <p><b>Loan Amount:</b> $<span id="loanAmount"></span></p>
+        <p><b>Interest Rate:</b> <span id="interestRate"></span>% per month</p>
+        <p><b>Remaining Balance:</b> $<span id="balance"></span></p>
+        <p><b>Next Payment Date:</b> <span id="nextDate"></span></p>
+    </div>
+
+    <div class="card">
+        <h2>Add Payment</h2>
+        <input type="number" id="paymentAmount" placeholder="Payment amount">
+        <input type="text" id="paymentMethod" placeholder="Payment method (EcoCash, Cash, Bank)">
+        <button onclick="addPayment()">Submit Payment</button>
+    </div>
+
+    <div class="card">
+        <h2>Payment History</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                </tr>
+            </thead>
+            <tbody id="history"></tbody>
+        </table>
+    </div>
+
 </div>
+
+<script>
+    // ====== SETTINGS ======
+    const PASSWORD = "1234"; // CHANGE THIS
+    let loanAmount = 3000;
+    let interestRate = 10; // %
+    let balance = loanAmount;
+    let nextPaymentDate = new Date();
+
+    // ====== LOGIN ======
+    function login() {
+        if (document.getElementById("password").value === PASSWORD) {
+            document.getElementById("login").style.display = "none";
+            document.getElementById("dashboard").style.display = "block";
+            updateUI();
+        } else {
+            alert("Wrong password");
+        }
+    }
+
+    // ====== UPDATE UI ======
+    function updateUI() {
+        document.getElementById("loanAmount").innerText = loanAmount;
+        document.getElementById("interestRate").innerText = interestRate;
+        document.getElementById("balance").innerText = balance.toFixed(2);
+        document.getElementById("nextDate").innerText = nextPaymentDate.toDateString();
+    }
+
+    // ====== ADD PAYMENT ======
+    function addPayment() {
+        let amount = parseFloat(document.getElementById("paymentAmount").value);
+        let method = document.getElementById("paymentMethod").value;
+
+        if (!amount || !method) {
+            alert("Fill all fields");
+            return;
+        }
+
+        // Apply interest before payment
+        let interest = balance * (interestRate / 100);
+        balance = balance + interest - amount;
+
+        // Set next payment date (+1 month)
+        nextPaymentDate.setMonth(nextPaymentDate.getMonth() + 1);
+
+        // Add history row
+        let row = `<tr>
+            <td>${new Date().toDateString()}</td>
+            <td>$${amount}</td>
+            <td>${method}</td>
+        </tr>`;
+        document.getElementById("history").innerHTML += row;
+
+        document.getElementById("paymentAmount").value = "";
+        document.getElementById("paymentMethod").value = "";
+
+        updateUI();
+    }
+</script>
 
 </body>
 </html>
