@@ -3,7 +3,6 @@
 <head>
     <title>Private Loan Account</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -57,9 +56,12 @@
     <h1>Loan Account Dashboard</h1>
 
     <div class="card">
-        <p><b>Loan Amount:</b> $<span id="loanAmount"></span></p>
-        <p><b>Interest Rate:</b> <span id="interestRate"></span>% per month</p>
-        <p><b>Remaining Balance:</b> $<span id="balance"></span></p>
+        <p><b>Loan Applied:</b> 22 October 2025</p>
+        <p><b>Loan Approved:</b> 17 November 2025</p>
+        <p><b>Cash Deposited:</b> 22 November 2025</p>
+        <p><b>Base Loan Amount:</b> $3,000</p>
+        <p><b>Current Balance:</b> $<span id="balance"></span></p>
+        <p><b>Interest Rule:</b> 10% flat until 5 March 2026, then 6% monthly</p>
         <p><b>Next Payment Date:</b> <span id="nextDate"></span></p>
     </div>
 
@@ -78,6 +80,7 @@
                     <th>Date</th>
                     <th>Amount</th>
                     <th>Method</th>
+                    <th>Balance After</th>
                 </tr>
             </thead>
             <tbody id="history"></tbody>
@@ -87,14 +90,18 @@
 </div>
 
 <script>
-    // ====== SETTINGS ======
+    // ===== SETTINGS =====
     const PASSWORD = "1234"; // CHANGE THIS
-    let loanAmount = 3000;
-    let interestRate = 10; // %
-    let balance = loanAmount;
-    let nextPaymentDate = new Date();
+    const BASE_LOAN = 3000;
+    const FLAT_INTEREST = 0.10;
+    const MONTHLY_PENALTY = 0.06;
 
-    // ====== LOGIN ======
+    const FLAT_END_DATE = new Date("2026-03-05");
+    let balance = BASE_LOAN;
+    let flatInterestApplied = false;
+    let nextPaymentDate = new Date("2025-12-22");
+
+    // ===== LOGIN =====
     function login() {
         if (document.getElementById("password").value === PASSWORD) {
             document.getElementById("login").style.display = "none";
@@ -105,15 +112,34 @@
         }
     }
 
-    // ====== UPDATE UI ======
+    // ===== UPDATE UI =====
     function updateUI() {
-        document.getElementById("loanAmount").innerText = loanAmount;
-        document.getElementById("interestRate").innerText = interestRate;
         document.getElementById("balance").innerText = balance.toFixed(2);
         document.getElementById("nextDate").innerText = nextPaymentDate.toDateString();
     }
 
-    // ====== ADD PAYMENT ======
+    // ===== INTEREST LOGIC =====
+    function applyInterest(paymentDate) {
+
+        // Apply flat 10% once if before or on March 5 2026
+        if (paymentDate <= FLAT_END_DATE && !flatInterestApplied) {
+            balance += BASE_LOAN * FLAT_INTEREST;
+            flatInterestApplied = true;
+        }
+
+        // Apply 6% monthly after March 2026
+        if (paymentDate > FLAT_END_DATE) {
+            let monthsLate =
+                (paymentDate.getFullYear() - FLAT_END_DATE.getFullYear()) * 12 +
+                (paymentDate.getMonth() - FLAT_END_DATE.getMonth());
+
+            for (let i = 0; i < monthsLate; i++) {
+                balance += balance * MONTHLY_PENALTY;
+            }
+        }
+    }
+
+    // ===== ADD PAYMENT =====
     function addPayment() {
         let amount = parseFloat(document.getElementById("paymentAmount").value);
         let method = document.getElementById("paymentMethod").value;
@@ -123,19 +149,22 @@
             return;
         }
 
-        // Apply interest before payment
-        let interest = balance * (interestRate / 100);
-        balance = balance + interest - amount;
+        let today = new Date();
 
-        // Set next payment date (+1 month)
+        applyInterest(today);
+
+        balance -= amount;
+
         nextPaymentDate.setMonth(nextPaymentDate.getMonth() + 1);
 
-        // Add history row
-        let row = `<tr>
-            <td>${new Date().toDateString()}</td>
-            <td>$${amount}</td>
-            <td>${method}</td>
-        </tr>`;
+        let row = `
+            <tr>
+                <td>${today.toDateString()}</td>
+                <td>$${amount}</td>
+                <td>${method}</td>
+                <td>$${balance.toFixed(2)}</td>
+            </tr>
+        `;
         document.getElementById("history").innerHTML += row;
 
         document.getElementById("paymentAmount").value = "";
